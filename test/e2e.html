@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1565d8">
+<title>B2B HUB E2E</title>
+<meta name="description" content="Sàn kết nối giao thương ngành cơ khí – điện: hồ sơ doanh nghiệp, nhu cầu mua (RFQ), gợi ý kết nối, Supplier Day và lịch gặp 1:1.">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="logo">B2B</span><span><b>B2B HUB</b><small>Cơ khí – Điện</small></span></a>
+  <nav class="topnav" id="topnav"></nav>
+  <div id="userbox"></div>
+</header>
+<main id="app"><p class="muted pad">Đang tải…</p></main>
+<nav class="bottomnav" id="bottomnav"></nav>
+<dialog id="modal"><form method="dialog" id="modalBody"></form></dialog>
+<div id="toast" role="status"></div>
+<div id="err" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+<script src="../js/engine.js" defer></script>
+<script src="../js/seed.js" defer></script>
+<script src="../js/store.js" defer></script>
+<script src="../js/app.js" defer></script>
+<pre id="out"></pre>
+<script>
+window.addEventListener('load',function(){setTimeout(function(){
+ var o=[],E=Engine,S=Store,H=B2BHub;
+ try{
+  S.reset(); localStorage.setItem('b2bhub.session.v1',JSON.stringify({role:'admin',until:Date.now()+1e7}));
+  H.runSchedule(true); var ev=S.list('events')[0], ms=S.list('meetings');
+  o.push('MEETINGS '+ms.length+' ERR '+E.validate(ms,ev.config).length);
+  var views=['#/','#/directory','#/directory?type=buyer&ind=CK01','#/company/S01','#/company/B01','#/rfq','#/rfq/R001','#/event','#/match','#/live','#/profile','#/login'];
+  ['admin/tong-quan','admin/dang-ky','admin/ho-so','admin/lich','admin/checkin','admin/ket-qua','admin/bao-cao','admin/cau-hinh'].forEach(function(a){views.push('#/'+a)});
+  function chk(tag){views.forEach(function(v){location.hash=v;H.render();var t=document.getElementById('app').innerText;var err=!document.getElementById('err').hidden;o.push(tag+' '+v+' len='+t.length+(err?' ERROR '+document.getElementById('err').textContent:''));});}
+  chk('ADMIN');
+  var g=S.list('registrations').find(function(x){return x.status==='approved'});
+  location.hash='#/admin/checkin';H.render();H.doCheckin('B2BHUB|E1|'+g.ticket);o.push('CHECKIN '+!!S.get('registrations',g.id).checkedInAt);
+  ms=S.list('meetings');ms.slice(0,20).forEach(function(m,i){m.result=['met','deal','potential','absent'][i%4];S.upsert('meetings',m)});
+  var r=H.report();o.push('REPORT meetings='+r.meetings+' recorded='+r.recorded+' met='+r.met+' deals='+r.deals);
+  var n=H.importRows([{'Loại':'Buyer','Tên công ty':'Công ty TNHH Thử Nhập','MST':'0399999999','Khu vực':'TP.HCM','Mã nhóm ngành':'CK01,DI09','Sản phẩm':'Trục thép; Tủ điện'}],true);o.push('IMPORT '+n);
+  localStorage.setItem('b2bhub.session.v1',JSON.stringify({role:'buyer',companyId:'B01',until:Date.now()+1e7}));chk('BUYER');
+  localStorage.setItem('b2bhub.session.v1',JSON.stringify({role:'supplier',companyId:'S01',until:Date.now()+1e7}));chk('SUPPLIER');
+  localStorage.removeItem('b2bhub.session.v1');chk('GUEST');
+  o.push('LIBS XLSX='+!!window.XLSX+' QR='+!!window.qrcode+' jsQR='+!!window.jsQR);
+ }catch(e){o.push('EXC '+e.message+' '+e.stack)}
+ document.getElementById('out').textContent='RESULT\n'+o.join('\n');
+},800)});
+</script>
+</body>
+</html>
